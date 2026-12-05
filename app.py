@@ -31,10 +31,7 @@ st.set_page_config(page_title='KL Restaurant Finder', page_icon='🍽️', layou
 def load_data(path='restaurant_scores.csv'):
     df = pd.read_csv(path)
     keep = df[[f'{a}_score' for a in ASPECTS]].notna().any(axis=1)   # needs at least one attribute
-    df = df[keep].reset_index(drop=True)
-    # baseline: rank by adjusted average overall rating
-    df['baseline_rank'] = df['adj_rating'].rank(ascending=False, method='min').astype(int)
-    return df
+    return df[keep].reset_index(drop=True)
 
 
 def weighted_score(df, weights):
@@ -49,6 +46,8 @@ def weighted_score(df, weights):
 
 def rank_restaurants(df, weights):
     out = df.copy()
+    # baseline: rank by adjusted average overall rating, within the same restaurant pool
+    out['baseline_rank'] = out['adj_rating'].rank(ascending=False, method='min').astype(int)
     out['match_score'] = weighted_score(out, weights)
     out = out.dropna(subset=['match_score'])
     out['rank'] = out['match_score'].rank(ascending=False, method='min').astype(int)
@@ -112,8 +111,8 @@ with tab_rank:
     if weights is None:
         st.warning('All sliders are at 0. Give at least one attribute some importance to see recommendations.')
     else:
-        ranked = rank_restaurants(data, weights)
-        ranked = ranked[ranked['n_reviews'] >= min_reviews]
+        pool = data[data['n_reviews'] >= min_reviews]           # filter first, then rank within the pool
+        ranked = rank_restaurants(pool, weights) if not pool.empty else pool
         if search:
             ranked = ranked[ranked['Restaurant'].str.contains(search, case=False, na=False, regex=False)]
 
