@@ -76,7 +76,7 @@ header[data-testid="stHeader"] {
     padding-right: 6px;
     box-shadow: 1px 1px 4px rgba(0, 0, 0, 0.10);
 }
-.tbl-wrap { overflow-x: auto; border: 2px solid var(--ink); border-radius: 12px; background: #FFFFFF; }
+.tbl-wrap { overflow-x: auto; border: 2px solid var(--ink); border-radius: 12px; background: #FFFFFF; margin-bottom: 1.2rem; }
 table.nice { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
 table.nice th { background: var(--green); color: #FFFFFF; text-align: left; padding: 9px 12px; font-weight: 700; border: none; }
 table.nice td { padding: 8px 12px; border: none; border-top: 1px solid #EFE3C8; }
@@ -198,7 +198,13 @@ with tab_rank:
             ranked = ranked[ranked['Restaurant'].str.contains(search, case=False, na=False, regex=False)]
 
         if ranked.empty:
-            st.info('No restaurants match these filters. Try a lower minimum number of reviews or a different search.')
+            if search and not data['Restaurant'].str.contains(search, case=False, na=False, regex=False).any():
+                st.info(f'No restaurant names contain "{search}". Check the spelling or try part of the name.')
+            elif search:
+                st.info(f'Restaurants matching "{search}" have fewer than {min_reviews} reviews. '
+                        'Lower the minimum number of reviews to see them.')
+            else:
+                st.info(f'No restaurants have at least {min_reviews} reviews. Try a lower minimum number of reviews.')
         else:
             st.markdown(f'<p class="list-title">Top {min(top_n, len(ranked))} of {len(ranked)} restaurants for you'
                         f'<span class="pill">{html.escape(st.session_state["profile"])}</span></p>',
