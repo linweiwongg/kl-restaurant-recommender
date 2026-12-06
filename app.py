@@ -45,7 +45,7 @@ st.markdown("""
     font-family: 'Material Symbols Rounded' !important;
 }
 .app-title { font-size: 2.8rem !important; margin-bottom: 0 !important; padding-bottom: 0 !important; letter-spacing: -0.5px; }
-.app-sub { font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 1.5rem; color: var(--red); margin: 0 0 1rem 0; }
+.app-sub { font-family: 'Montserrat', sans-serif !important; font-weight: 700; font-size: 1.9rem !important; line-height: 1.3 !important; color: var(--red); margin: 0.2rem 0 1rem 0; }
 .app-intro-1 { font-size: 1.15rem; font-weight: 700; margin: 0; }
 .app-intro-2 { color: var(--muted); margin: 0 0 0.5rem 0; }
 .stTabs [data-baseweb="tab"] p { font-size: 1.05rem; }
@@ -61,6 +61,21 @@ header[data-testid="stHeader"] {
         #FDF7E7 !important;
 }
 .block-container { padding-top: 6.5rem !important; }
+/* translucent pill behind Fork / GitHub / menu so they stand out from the gingham */
+[data-testid="stToolbar"] {
+    background: rgba(253, 247, 231, 0.88);
+    border-radius: 12px;
+    padding: 2px 10px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    backdrop-filter: blur(3px);
+}
+/* soft cream pill behind Fork / GitHub / menu so they stand out from the gingham */
+[data-testid="stToolbar"] {
+    background: rgba(253, 247, 231, 0.88);
+    border-radius: 999px;
+    padding: 2px 12px;
+    backdrop-filter: blur(3px);
+}
 .tbl-wrap { overflow-x: auto; border: 2px solid var(--ink); border-radius: 12px; background: #FFFFFF; }
 table.nice { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
 table.nice th { background: var(--green); color: #FFFFFF; text-align: left; padding: 9px 12px; font-weight: 700; border: none; }
@@ -233,7 +248,9 @@ with tab_detail:
     if not has.empty:
         chart = alt.Chart(has).mark_bar(cornerRadiusEnd=4, size=22, color='#2F5B3A').encode(
             x=alt.X('Score:Q', scale=alt.Scale(domain=[1, 5]), title='Attribute score (1–5)'),
-            y=alt.Y('Attribute:N', sort=None, title=None),
+            x2=alt.datum(1),   # bars start at 1, the lowest possible score
+            y=alt.Y('Attribute:N', sort=None, title=None,
+                    axis=alt.Axis(labelLimit=300, labelFontSize=14, labelPadding=10, labelColor='#2A2A2A', ticks=False, domain=False)),
             tooltip=['Attribute', alt.Tooltip('Score:Q', format='.2f'), 'Mentions'],
         ).properties(height=40 * len(has) + 30)
         st.altair_chart(chart)
