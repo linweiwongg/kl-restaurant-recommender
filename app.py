@@ -8,6 +8,7 @@ project notebooks). This app ranks restaurants using the user's own weights:
     S(r) = sum of w'_a * s(r, a)   over the attributes a that r has enough evidence for,
 where the weights of the available attributes are rescaled to total 1.
 """
+import html
 import numpy as np
 import pandas as pd
 import altair as alt
@@ -28,27 +29,65 @@ st.set_page_config(page_title='KL Restaurant Recommendation', layout='wide')
 # ---------------- design: fonts and small style tweaks ----------------
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Bree+Serif&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap');
+:root { --cream:#FDF7E7; --tan:#F5E6C6; --red:#C4472F; --green:#2F5B3A; --yellow:#F3C845; --ink:#2A2A2A; --muted:#6B5E4B; }
 .stApp, .stApp p, .stApp label, .stApp li, .stApp input, .stApp textarea,
 .stApp button, .stApp td, .stApp th, .stApp [data-baseweb="select"] {
-    font-family: 'Bree Serif', serif;
+    font-family: 'DM Sans', sans-serif;
 }
 .stApp h1, .stApp h2, .stApp h3 {
-    font-family: 'Abril Fatface', serif !important;
-    font-weight: 400 !important;
-    letter-spacing: 0.5px;
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 800 !important;
+    color: var(--green);
 }
 /* keep Streamlit's icons working */
 [data-testid="stIconMaterial"], .material-symbols-rounded {
     font-family: 'Material Symbols Rounded' !important;
 }
-.app-title { margin-bottom: 0 !important; padding-bottom: 0 !important; }
-.app-sub { font-family: 'Bree Serif', serif; font-size: 1.6rem; color: #5E6B3B; margin: 0 0 1rem 0; }
-.app-intro-1 { font-size: 1.15rem; margin: 0; }
-.app-intro-2 { color: #555; margin: 0 0 0.5rem 0; }
+.app-title { font-size: 2.8rem !important; margin-bottom: 0 !important; padding-bottom: 0 !important; letter-spacing: -0.5px; }
+.app-sub { font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 1.5rem; color: var(--red); margin: 0 0 1rem 0; }
+.app-intro-1 { font-size: 1.15rem; font-weight: 700; margin: 0; }
+.app-intro-2 { color: var(--muted); margin: 0 0 0.5rem 0; }
 .stTabs [data-baseweb="tab"] p { font-size: 1.05rem; }
+.list-title { font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 1.5rem; color: var(--ink); margin: 0.5rem 0 0.8rem 0; }
+.pill { display: inline-block; background: var(--yellow); border: 2px solid var(--ink); border-radius: 20px;
+        padding: 1px 12px; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 700; margin-left: 10px; vertical-align: middle; }
+/* red gingham band across the top, like a picnic cloth */
+header[data-testid="stHeader"] {
+    height: 72px;
+    background:
+        repeating-linear-gradient(90deg, rgba(196,71,47,0.45) 0 18px, transparent 18px 36px),
+        repeating-linear-gradient(0deg, rgba(196,71,47,0.45) 0 18px, transparent 18px 36px),
+        #FDF7E7 !important;
+}
+.block-container { padding-top: 6.5rem !important; }
+.tbl-wrap { overflow-x: auto; border: 2px solid var(--ink); border-radius: 12px; background: #FFFFFF; }
+table.nice { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+table.nice th { background: var(--green); color: #FFFFFF; text-align: left; padding: 9px 12px; font-weight: 700; border: none; }
+table.nice td { padding: 8px 12px; border: none; border-top: 1px solid #EFE3C8; }
+table.nice tr:nth-child(even) td { background: #FFFBF1; }
+table.nice td.n { text-align: right; }
+.up { color: var(--green); font-weight: 700; }
+.dn { color: var(--red); font-weight: 700; }
 </style>
 """, unsafe_allow_html=True)
+
+
+def html_table(df, num_cols=(), cls_cols=None):
+    """Render a small DataFrame as a styled HTML table. Empty values are shown as blank."""
+    cls_cols = cls_cols or {}
+    head = ''.join(f'<th>{html.escape(str(c))}</th>' for c in df.columns)
+    rows = []
+    for _, row in df.iterrows():
+        cells = []
+        for c in df.columns:
+            v = row[c]
+            text = '' if pd.isna(v) else (f'{v:,.2f}' if isinstance(v, float) else (f'{v:,}' if isinstance(v, (int, np.integer)) and c == 'Reviews' else str(v)))
+            klass = 'n' if c in num_cols else cls_cols.get(c, lambda x: '')(v)
+            cells.append(f'<td class="{klass}">{html.escape(text)}</td>')
+        rows.append('<tr>' + ''.join(cells) + '</tr>')
+    return f'<div class="tbl-wrap"><table class="nice"><tr>{head}</tr>{"".join(rows)}</table></div>'
+
 
 
 # ---------------- data and scoring ----------------
@@ -146,20 +185,24 @@ with tab_rank:
         if ranked.empty:
             st.info('No restaurants match these filters. Try a lower minimum number of reviews or a different search.')
         else:
-            st.subheader(f'Top {min(top_n, len(ranked))} of {len(ranked)} restaurants for you')
+            st.markdown(f'<p class="list-title">Top {min(top_n, len(ranked))} of {len(ranked)} restaurants for you'
+                        f'<span class="pill">{html.escape(st.session_state["profile"])}</span></p>',
+                        unsafe_allow_html=True)
             show = ranked.head(top_n)
             table = pd.DataFrame({
                 'Rank': show['rank'],
                 'Restaurant': show['Restaurant'],
-                'Match score': show['match_score'].round(2),
-                **{LABELS[a]: show[f'{a}_score'].round(2) for a in ASPECTS},
-                'Avg rating': show['avg_rating'],
-                'Reviews': show['n_reviews'],
+                'Match score': show['match_score'].round(2).astype(float),
+                **{LABELS[a]: show[f'{a}_score'].astype(float) for a in ASPECTS},
+                'Avg rating': show['avg_rating'].astype(float),
+                'Reviews': show['n_reviews'].astype(int),
                 'vs. rating-only rank': show['rank_change'].map(
                     lambda x: f'▲ {x}' if x > 0 else (f'▼ {-x}' if x < 0 else '–')),
             })
-            st.dataframe(table, hide_index=True,
-                         column_config={'Match score': st.column_config.NumberColumn(format='%.2f')})
+            arrow_cls = lambda x: 'up' if str(x).startswith('▲') else ('dn' if str(x).startswith('▼') else '')
+            num = ['Match score'] + [LABELS[a] for a in ASPECTS] + ['Avg rating', 'Reviews']
+            st.markdown(html_table(table, num_cols=num, cls_cols={'vs. rating-only rank': arrow_cls}),
+                        unsafe_allow_html=True)
             st.caption('Scores are on a 1–5 scale. An empty cell means fewer than 5 reviews mentioned that '
                        'attribute, so its weight was shared among the other attributes. '
                        '"vs. rating-only rank" shows how many places the restaurant moved compared with a '
@@ -188,7 +231,7 @@ with tab_detail:
     })
     has = detail.dropna(subset=['Score'])
     if not has.empty:
-        chart = alt.Chart(has).mark_bar(cornerRadiusEnd=4, size=22).encode(
+        chart = alt.Chart(has).mark_bar(cornerRadiusEnd=4, size=22, color='#2F5B3A').encode(
             x=alt.X('Score:Q', scale=alt.Scale(domain=[1, 5]), title='Attribute score (1–5)'),
             y=alt.Y('Attribute:N', sort=None, title=None),
             tooltip=['Attribute', alt.Tooltip('Score:Q', format='.2f'), 'Mentions'],
@@ -197,7 +240,7 @@ with tab_detail:
     missing = detail[detail['Score'].isna()]
     for _, m in missing.iterrows():
         st.info(f"{m['Attribute']}: not enough evidence (only {m['Mentions']} mentions, at least 5 needed).")
-    st.dataframe(detail.assign(Score=detail['Score'].round(2)), hide_index=True)
+    st.markdown(html_table(detail, num_cols=['Score', 'Mentions']), unsafe_allow_html=True)
 
 # ---------------- tab 3: about ----------------
 with tab_about:
