@@ -23,7 +23,32 @@ PROFILES = {
     'Balanced': {'food': 25, 'price': 25, 'service': 25, 'ambience': 25},
 }
 
-st.set_page_config(page_title='KL Restaurant Finder', page_icon='🍽️', layout='wide')
+st.set_page_config(page_title='KL Restaurant Recommendation', layout='wide')
+
+# ---------------- design: fonts and small style tweaks ----------------
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Bree+Serif&display=swap');
+.stApp, .stApp p, .stApp label, .stApp li, .stApp input, .stApp textarea,
+.stApp button, .stApp td, .stApp th, .stApp [data-baseweb="select"] {
+    font-family: 'Bree Serif', serif;
+}
+.stApp h1, .stApp h2, .stApp h3 {
+    font-family: 'Abril Fatface', serif !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.5px;
+}
+/* keep Streamlit's icons working */
+[data-testid="stIconMaterial"], .material-symbols-rounded {
+    font-family: 'Material Symbols Rounded' !important;
+}
+.app-title { margin-bottom: 0 !important; padding-bottom: 0 !important; }
+.app-sub { font-family: 'Bree Serif', serif; font-size: 1.6rem; color: #5E6B3B; margin: 0 0 1rem 0; }
+.app-intro-1 { font-size: 1.15rem; margin: 0; }
+.app-intro-2 { color: #555; margin: 0 0 0.5rem 0; }
+.stTabs [data-baseweb="tab"] p { font-size: 1.05rem; }
+</style>
+""", unsafe_allow_html=True)
 
 
 # ---------------- data and scoring ----------------
@@ -77,9 +102,11 @@ for a in ASPECTS:
     st.session_state.setdefault(f'w_{a}', 25)
 st.session_state.setdefault('profile', 'Balanced')
 
-st.title('🍽️ Personalized Restaurant Recommendation — Kuala Lumpur')
-st.caption('Tell us what matters most to you, and restaurants are ranked using what customers wrote '
-           'about food, price, service and dining environment in their reviews.')
+st.markdown('<h1 class="app-title">Restaurant Recommendation</h1>'
+            '<p class="app-sub">Kuala Lumpur</p>'
+            '<p class="app-intro-1">Tell us what matters most to you!</p>'
+            '<p class="app-intro-2">Restaurants are ranked using what customers wrote about food, price, '
+            'service and dining environment in their reviews.</p>', unsafe_allow_html=True)
 
 # sidebar: preferences
 with st.sidebar:
@@ -104,7 +131,7 @@ with st.sidebar:
     search = st.text_input('Search restaurant name')
     top_n = st.selectbox('Show top', [10, 20, 50, 100], index=1)
 
-tab_rank, tab_detail, tab_about = st.tabs(['🏆 Recommendations', '🔍 Restaurant details', 'ℹ️ About'])
+tab_rank, tab_detail, tab_about = st.tabs(['Recommendations', 'Restaurant details', 'About'])
 
 # ---------------- tab 1: ranking ----------------
 with tab_rank:
@@ -132,7 +159,7 @@ with tab_rank:
                     lambda x: f'▲ {x}' if x > 0 else (f'▼ {-x}' if x < 0 else '–')),
             })
             st.dataframe(table, hide_index=True,
-                         column_config={'Match score': st.column_config.NumberColumn(format='%.2f ⭐')})
+                         column_config={'Match score': st.column_config.NumberColumn(format='%.2f')})
             st.caption('Scores are on a 1–5 scale. An empty cell means fewer than 5 reviews mentioned that '
                        'attribute, so its weight was shared among the other attributes. '
                        '"vs. rating-only rank" shows how many places the restaurant moved compared with a '
