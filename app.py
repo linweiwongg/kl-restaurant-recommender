@@ -61,20 +61,20 @@ header[data-testid="stHeader"] {
         #FDF7E7 !important;
 }
 .block-container { padding-top: 6.5rem !important; }
-/* translucent pill behind Fork / GitHub / menu so they stand out from the gingham */
-[data-testid="stToolbar"] {
-    background: rgba(253, 247, 231, 0.88);
-    border-radius: 12px;
-    padding: 2px 10px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+/* small translucent bar around Fork, GitHub and the menu (only those 3) */
+[data-testid="stToolbarActions"], [data-testid="stMainMenu"] {
+    background: rgba(253, 247, 231, 0.92);
     backdrop-filter: blur(3px);
 }
-/* soft cream pill behind Fork / GitHub / menu so they stand out from the gingham */
-[data-testid="stToolbar"] {
-    background: rgba(253, 247, 231, 0.88);
-    border-radius: 999px;
-    padding: 2px 12px;
-    backdrop-filter: blur(3px);
+[data-testid="stToolbarActions"] {
+    border-radius: 12px 0 0 12px;
+    padding-left: 10px;
+    box-shadow: -1px 1px 4px rgba(0, 0, 0, 0.10);
+}
+[data-testid="stMainMenu"] {
+    border-radius: 0 12px 12px 0;
+    padding-right: 6px;
+    box-shadow: 1px 1px 4px rgba(0, 0, 0, 0.10);
 }
 .tbl-wrap { overflow-x: auto; border: 2px solid var(--ink); border-radius: 12px; background: #FFFFFF; }
 table.nice { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
