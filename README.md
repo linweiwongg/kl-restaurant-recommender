@@ -2,8 +2,9 @@
 
 **Live app:** https://kl-restaurant-finder.streamlit.app
 
-WIH3001 Data Science Project, Universiti Malaya
-Wong Lin Wei · Supervisor: Prof. Ts. Dr. Sri Devi Ravana
+WIH3001 Data Science Project, Universiti Malaya\
+**Name:** Wong Lin Wei\
+**Supervisor:** Prof. Ts. Dr. Sri Devi Ravana
 
 ## About the project
 
